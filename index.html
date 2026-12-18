@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>员工 KPI 评分系统</title>
+<meta name="claude:search" content="A staff KPI scorecard for eight departments, each with twenty criteria grouped into results, efficiency, quality and attitude. Managers drag sliders to score each person, see progress bars as a percent of target, and a side panel computes the total score, grade, suggested raise and bonus, and an improvement or dismissal plan for weak performers. Also called a performance review tool or appraisal sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaea);--mut:light-dark(#5b636b,#93a1a3);--rule:light-dark(#dfe3e6,#22313a);--soft:light-dark(#f3f6f6,#13202a);--teal:light-dark(#0b5d63,#4fb3b9);--amb:light-dark(#a8660f,#e0a54a);--red:light-dark(#b4232a,#ef6b6b);--on:light-dark(#fff,#0d1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text","Songti SC",Georgia,serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--teal);color:var(--on);padding:28px 0 22px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:10px 0 0;max-width:68ch;opacity:.92}
+.depts{display:flex;gap:6px;padding:12px 20px;border-bottom:1px solid var(--rule);max-width:1240px;margin:0 auto}
+.depts button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--bg);border-radius:999px;font-weight:500}
+.depts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="top"><div class="wrap">
+<h1>员工 KPI 评分系统</h1>
+<p>8 个部门，每个部门 20 项指标。拖动滑杆给每项打分（100% = 完全达到目标），右边自动算出总分、等级、涨薪和奖金建议；表现差的员工会给出改进或处理方案。</p>
+</div></header>
+<nav class="depts scroll" id="depts" aria-label="部门"></nav>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:16px 20px}
+.tools label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.tools input,.tools select{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:var(--on);font-weight:600}
+.btn.ghost{background:transparent;color:var(--teal)}
+.btn.warn{border-color:var(--red);color:var(--red);background:transparent}
+.btn.warn.armed{background:var(--red);color:var(--on)}
+#status{font-size:13px;color:var(--mut);padding:0 20px;max-width:1240px;margin:0 auto}
+</style>
+<section class="tools wrap" id="tools">
+<label>员工<select id="emp"></select></label>
+<label>新员工姓名<input id="newname" placeholder="例如 Ahmad" autocomplete="off"></label>
+<button class="btn" id="add">添加员工</button>
+<label>考核期<input id="period" placeholder="2026 Q4" style="width:120px"></label>
+<label>月薪<input id="salary" type="number" inputmode="decimal" min="0" placeholder="例如 3000" style="width:130px"></label>
+<button class="btn ghost" id="edit" aria-pressed="false">设定目标分</button>
+<button class="btn warn" id="del">删除员工</button>
+<button class="btn ghost" id="exp">备份数据</button>
+<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;color:var(--teal)">导入备份<input type="file" id="imp" accept=".json,application/json" hidden></label>
+<button class="btn ghost" id="csv">导出 Excel</button>
+</section>
+<p id="status"></p>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding-top:8px;padding-bottom:40px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:22px}
+.grp h2{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.grp h2 small{font:600 15px Inter,sans-serif;color:var(--mut)}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 18px;padding:12px 0;border-bottom:1px solid var(--rule)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+.row b{font-weight:600}
+.src{display:block;font-size:13px;color:var(--mut)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.ctl input[type=range]{width:100%;height:44px;accent-color:var(--teal);margin:0}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:4.2em;text-align:end}
+.pb{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;grid-column:1/-1}
+.pb i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px;transition:width .2s}
+.pb i.mid{background:var(--amb)}.pb i.bad{background:var(--red)}
+.pts{grid-column:1/-1;font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pts input{width:70px;min-height:36px;font-size:16px;padding:0 8px;border:1px solid var(--teal);border-radius:6px;background:var(--bg)}
+.empty{padding:40px 0;color:var(--mut);font-size:17px}
+</style>
+<main class="wrap grid">
+<div id="crit"></div>
+
+<style>
+aside{position:sticky;top:12px;border:1px solid var(--rule);border-radius:14px;padding:20px;background:var(--bg)}
+@media(max-width:900px){aside{position:static}}
+.who{font-size:14px;color:var(--mut)}
+.who b{display:block;font:700 26px "Libre Caslon Text",Georgia,serif;color:var(--ink)}
+.big{display:flex;align-items:baseline;gap:6px;margin:14px 0 6px}
+.big span{font:700 52px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mut)}
+.pb.lg{height:16px}
+.gr{display:inline-block;margin:12px 0 4px;padding:4px 12px;border-radius:6px;font-weight:700;background:var(--teal);color:var(--on)}
+.gr.mid{background:var(--amb)}.gr.bad{background:var(--red)}
+aside h3{font-size:18px;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
+.gs{display:grid;gap:6px;font-size:14px}
+.gs div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center}
+.gs em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.money{display:grid;gap:10px}
+.money div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.money span{font-size:13px;color:var(--mut);display:block}
+.money b{font-size:20px}
+.money small{display:block;font-size:13px;color:var(--mut)}
+aside ol,aside ul{margin:0;padding-left:1.2em;font-size:15px}
+aside li{margin-bottom:6px}
+aside li span{display:block;font-size:13px;color:var(--mut)}
+.alert{border-left:4px solid var(--red);padding:8px 12px;background:var(--soft);border-radius:0 8px 8px 0;font-size:14px;margin-top:8px}
+.alert.ok{border-color:var(--teal)}.alert.mid{border-color:var(--amb)}
+aside textarea{width:100%;min-height:80px;font-size:16px;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg)}
+.legal{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+<aside id="side" aria-live="polite"></aside>
+</main>
+
+<style>
+.team{padding-bottom:40px}
+.team h2{font-size:28px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px}
+td{padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.on{background:var(--soft);box-shadow:inset 4px 0 0 var(--teal)}
+.tb{display:flex;gap:8px;align-items:center}
+.tb .pb{flex:1;min-width:60px}
+.sample{font-size:12px;color:var(--mut)}
+</style>
+<section class="team wrap">
+<h2 id="teamh">团队总览</h2>
+<table class="stack"><thead><tr><th>员工</th><th>总分</th><th>等级</th><th>涨薪建议</th><th>奖金建议</th></tr></thead><tbody id="teamb"></tbody></table>
+</section>
+
+<style>
+.how{background:var(--soft);padding:36px 0 48px}
+.how h2{font-size:28px;margin-bottom:16px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.steps div{border-top:3px solid var(--teal);padding-top:10px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}
+.steps p{margin:0;font-size:15px;color:var(--mut)}
+</style>
+<section class="how"><div class="wrap">
+<h2>怎么开始用</h2>
+<div class="steps">
+<div><b>先用现成数据的指标</b><p>每项指标下面写了数据来源。先从系统里能直接拉数的开始：销售看发票和 CRM，司机看签收单和 GPS，仓库看 WMS 和盘点差异，IT 看工单系统。</p></div>
+<div><b>设定目标分（权重）</b><p>点“设定目标分”调整每项占多少分。建议“业绩结果”占 40–50 分，“态度成长”不超过 20 分，避免主观项拉高总分。</p></div>
+<div><b>每月评、每季定奖金</b><p>每月打一次分并和员工一对一沟通；季度或年底用平均分决定涨薪和奖金，避免只看一个月。</p></div>
+<div><b>差的员工先改、再处理</b><p>低于 60% 会自动给出改进计划（PIP）。每次谈话都要书面记录，到期仍不达标才按劳工法程序处理。</p></div>
+</div>
+</div></section>
+
+<script>
+{
+const ATT='出勤与守时|打卡/请假记录|了解迟到缺勤原因，定下改进期限';
+const TEAM='团队协作|同事和主管评价|分配需要配合的任务，观察并及时反馈';
+const G=['业绩结果','效率流程','质量合规','态度成长'];
+const D=[
+{k:'clerk',n:'文员 / 会计',c:['账目准确率|对账、审计发现的差错次数|提交前用复核清单，重要账目双人对账','月结按时完成|月结完成日 vs 截止日|倒排月结时间表，提前收齐单据','单据处理量|系统每月处理的发票/单据张数|批量处理，录入模板化','应收账款回收天数|账龄报表（DSO）|每周跟进逾期客户，设催款节点','付款准确及时|供应商付款记录|付款前核对订单、收货单、发票三单','入账时效|收到单据到入账的平均天数|当天单据当天入账','报表按时提交|报表提交日期记录|固定模板，设提醒','会计系统熟练度|主管观察、实操测试|安排会计软件培训','银行对账及时|对账完成日期|改成每周对账，不拖到月底','文件归档完整|随机抽查归档|统一命名和文件夹规则','更正分录次数|系统更正记录|整理常见错误清单，逐条避免','税务申报无误|申报记录、罚款|关注截止日，申报前请顾问复核','报销审核准确|报销退回、漏审率|按报销政策逐项核对','资料保密|违规事件记录|重温保密规定，收紧权限','审计配合|审计意见数量|提前准备审计资料',ATT,'主动汇报|主管评价|每周固定汇报进度和问题','跨部门配合|其他部门反馈|明确对接人和回复时限','学习成长|培训、证书|定半年学习计划','改善建议|提出并落实的建议数|每月提一个流程改进点']},
+{k:'sales',n:'销售 Salesman',c:['销售额达成率|发票/CRM：实际 vs 目标|目标拆到每周，每周复盘差距','毛利率|销售毛利报表|少靠打折，多推高毛利产品','新客户数|CRM 新开户数|每周固定开发新客户时段','回款率|应收账款报表|签单时约定付款条件，逾期马上跟进','平均客单价|销售额 ÷ 订单数|练习搭配销售和加购','拜访次数|拜访记录、GPS 打卡|规划路线，定每日拜访量','报价转化率|成交数 ÷ 报价数|报价后 48 小时内跟进','成交周期|首次接触到成交的天数|找出卡住的环节，尽早接触决策人','CRM 记录完整|CRM 抽查|每天下班前更新','销售预测准确度|预测 vs 实际|按成交阶段概率预测','老客户留存率|回购客户比例|定期回访老客户','客户投诉|投诉记录|不过度承诺，交付前再确认','产品知识|测验、抽问|每月产品培训并考核','订单准确|下单错误次数|下单前和客户核对清单','价格政策遵守|违规折扣次数|超权限折扣必须审批',ATT,TEAM,'积极性与抗压|主管评价|设小目标，达成就及时肯定','市场情报回报|提交的竞品/市场信息|每周交一条市场信息','学习成长|培训参与|安排老业务员带访']},
+{k:'tele',n:'电话营销 Telemarket',c:['成交/预约数|系统成交记录|找出高转化话术，全组复制','转化率|成交 ÷ 有效通话|优化开场 30 秒','通话带来的销售额|订单系统|加强追加销售话术','合格线索数|交给销售并被接受的线索|明确线索合格标准','回拨成交|回拨记录|设定回拨时间表','每日通话量|电话系统|用自动拨号，减少空档','有效通话时长|电话系统|准备问题清单，延长有效对话','接通率|接通 ÷ 拨打|调整拨打时段','通话记录及时|CRM|通话结束立即记录','名单使用效率|名单覆盖率|按优先级分层拨打','话术执行|录音抽查评分|每周一起听录音复盘','客户投诉|投诉记录|语气和服务态度培训','资料准确|订单/客户资料错误数|复述确认客户信息','合规（勿扰名单、个资）|违规次数|严格遵守勿扰名单和个资规定','退单率|退单 ÷ 成交|不夸大承诺',ATT,'情绪管理|主管观察|被拒后短暂休息再拨',TEAM,'学习成长|培训参与|角色扮演练习','主动积极|主管评价|设每日小挑战']},
+{k:'it',n:'IT',c:['系统正常运行率|监控系统 uptime|设监控告警，定期维护','工单解决数|工单系统|常见问题写进知识库','项目按时交付|项目计划 vs 实际|拆分里程碑，每周汇报','自动化/改进项目|完成项目数|优先把重复工作自动化','IT 成本控制|IT 开支 vs 预算|比价，清理闲置订阅','首次响应时间|工单系统|设定响应时限','平均解决时间|工单系统|分级处理，难题及时升级','一次解决率|没有重开的工单比例|解决后确认根本原因','备份执行|备份日志|自动备份，每月做恢复测试','技术文档|文档数量与更新|每次变更都写文档','安全事件|事件记录|按时打补丁，管好权限和密码','返工/重开|工单重开次数|上线前先测试','用户满意度|工单评分、问卷|主动告知处理进度','变更成功率|变更失败次数|变更前准备回滚方案','资产清单准确|盘点结果|每季度盘点',ATT,'沟通能力|用户反馈|用简单的话解释技术问题',TEAM,'学习新技术|证书、培训|每季度学一项新技能','主动预防问题|主管评价|定期巡检']},
+{k:'mkt',n:'市场 Marketing',c:['线索数量|表单/广告后台|测试不同渠道和素材','单个线索成本|广告花费 ÷ 线索数|关掉低效广告组','营销带来的销售额|CRM 来源追踪|和销售对齐线索质量','广告回报 ROAS|广告后台 + 销售数据|预算转向高回报渠道','社媒粉丝增长|平台后台|固定发布节奏','内容发布量|内容日历|提前一个月排期','活动按时上线|项目计划|倒排时间表','预算执行|花费 vs 预算|每周检查花费','数据报告及时|报告提交记录|固定报表模板','落地页转化率|网站分析工具|做 A/B 测试','互动率|平台数据|研究高互动的内容类型','品牌一致|抽查物料|按品牌规范制作','线索质量|销售接受率|收紧目标受众','文案/设计错误|错误次数|发布前校对','市场调研质量|报告评审|加入竞品和客户数据',ATT,'创意与主动|新点子数量|每月提一个新活动想法','与销售配合|销售反馈|每周和销售开短会','学习成长|培训、证书|学习广告平台新功能','执行力|主管评价|列清单，每日跟进']},
+{k:'intern',n:'实习生 Internship',c:['任务完成率|任务清单|每天列 3 件优先任务','任务质量|导师评分|提交前自我检查','项目成果|结业报告/展示|每周和导师确认方向','技能掌握|技能清单测验|定好学习目标','实际贡献|导师评价|主动认领小任务','按时交付|截止日记录|遇到困难提早说','上手速度|导师评价|做笔记，整理流程','独立工作|需要协助的次数|先查资料再问','时间管理|日常观察|使用待办清单','工具使用|实操测试|练习公司常用软件','细节与准确|错误次数|建立检查清单','文档/报告质量|导师评分|参考优秀范例','遵守规章|违规记录|读员工手册','资料保密|违规记录|重温保密规定','接受反馈|同一错误重复次数|记录每条反馈并逐条改正',ATT,'学习态度|导师评价|每周提问并写总结','沟通汇报|导师评价|每天简短汇报','团队融入|同事评价|参加团队活动','主动性|导师评价|主动提出帮忙']},
+{k:'wh',n:'仓库 Warehouse',c:['拣货准确率|WMS、出错记录|扫码复核','每小时拣货/包装量|WMS|优化拣货路线','订单准时出库|出库记录|按截单时间排班','库存准确率|盘点差异|做循环盘点','收货上架及时|收货到上架的时间|当天收货当天上架','装卸效率|装卸用时|提前把货备到出货区','设备操作|操作记录、证照|叉车等设备持证培训','库位利用|库位使用率|定期整理库位','退货处理时效|退货记录|设专门退货处理区','系统录入|漏扫/漏录次数|操作完立即扫描','货损率|货损记录|正确包装和堆放','安全事故|事故记录|安全培训，必须穿戴防护用品','现场整洁 5S|检查评分|每天下班前整理 5 分钟','包装质量|客户投诉|贴出包装标准照片','遵守流程|违规次数|把流程张贴在现场',ATT,'高峰期配合|加班/调班记录|提前排好高峰班表',TEAM,'爱护设备|设备损坏次数|每天检查设备','多技能|会操作的岗位数|轮岗训练']},
+{k:'drv',n:'司机 / 调度 Dispatch',c:['配送完成数|派车单、签收单|优化路线','准时送达率|GPS、签收时间|提早出发，避开高峰','送货准确（无错送漏送）|投诉、退货记录|出发前核对单据和货物','签收单回收|签收单回收率|当天交回单据','代收款准确|收款对账|当天交款对账','路线效率|GPS 每单公里数|用导航规划多点路线','车辆装载率|装载记录|合并配送','油耗|油卡记录|避免怠速，平稳驾驶','派车响应（调度）|派单记录|前一晚排好次日路线','出车前检查|检查表|每天填出车检查表','交通违规/罚单|罚单记录|安全驾驶培训','交通事故|事故记录|防御性驾驶培训','货物损坏|货损记录|货物固定好再出车','客户满意度|客户反馈|礼貌待客，送达前先通知','车辆保养|保养记录|按里程保养',ATT,'服从调度|调度记录|临时变更清楚沟通','延误主动通报|延误记录|遇到延误立即通知调度和客户',TEAM,'仪容与公司形象|抽查|统一穿制服']}
+].map(d=>({...d,c:d.c.map(s=>{const[n,src,tip]=s.split('|');return{n,src,tip}})}));
+const GR=[
+[90,'A','杰出','good',[8,12],[2,3],'重点保留：考虑升职、加职责或给更大的目标，并公开表扬。'],
+[80,'B','优秀','good',[5,8],[1,2],'给予认可，讨论下一步发展方向，可作为新人的带教人。'],
+[70,'C','达标','mid',[3,5],[0.5,1],'表现稳定。针对最低的 3 项设定下季度小目标。'],
+[60,'D','待改进','mid',[0,2],[0,0.5],null],
+[50,'E','不合格','bad',[0,0],[0,0],null],
+[0,'F','严重不合格','bad',[0,0],[0,0],null]];
+const PLAN={
+D:['不涨薪或只做象征性调整，奖金减半或不发。','主管一对一谈话，说清楚哪几项不达标、目标是多少。','针对下面最低 3 项安排培训或老员工带教。','每月复评一次，3 个月内要回到 70% 以上。'],
+E:['冻结涨薪和奖金。','发书面警告，并签 60 天绩效改进计划（PIP），把最低 3 项写成具体目标。','每 2 周复评一次，每次谈话写记录（日期、内容、员工签名）。','到期仍低于 60%：考虑调岗，或进入下一步正式处理。'],
+F:['冻结涨薪和奖金。','正式书面警告 + 30 天最后改进期，目标写清楚、可量化。','每周复评并保留书面记录，给员工说明和改正的机会。','到期仍低于 50%：按当地劳工法程序终止雇佣（书面通知、通知期或补偿，必要时内部调查/听证）。执行前先咨询 HR 或劳工律师。','如果是偷窃、欺诈、严重安全违规等不当行为，走纪律处分程序，不必等绩效周期。']};
+const ITN={A:['强烈推荐转正','实习津贴奖励 1 个月'],B:['推荐转正','实习津贴奖励 0.5 个月'],C:['可转正，或延长观察 1 个月','不发奖励'],D:['延长实习，再评一次','不发奖励'],E:['不建议录用','不发奖励'],F:['不建议录用，提前结束实习','不发奖励']};
+
+let cur='sales',edit=false,boot=false;
+const sel={},emps=new Map(),W={},dirty=new Set(),tm={},busy={};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dept=k=>D.find(d=>d.k===k)||D[1];
+const wts=k=>{const w=W[k];return Array.isArray(w)&&w.length===20?w:Array(20).fill(5)};
+const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo};
+const list=k=>[...emps.values()].filter(e=>e.dept===k).sort((a,b)=>a.name.localeCompare(b.name));
+const tot=e=>{const w=wts(e.dept);let a=0,b=0;w.forEach((x,i)=>{a+=x*e.s[i];b+=x});return b?a/b:0};
+const grp=e=>{const w=wts(e.dept);return G.map((_,g)=>{let a=0,b=0;for(let i=g*5;i<g*5+5;i++){a+=w[i]*e.s[i];b+=w[i]}return b?a/b:0})};
+const grade=p=>GR.find(g=>p>=g[0]);
+const lvl=p=>p>=70?'':p>=50?'mid':'bad';
+const fmt=n=>Math.round(n).toLocaleString();
+const rng=(a,b)=>a===b?a+'':a+'–'+b;
+const scored=e=>e.s.some(x=>x>0);
+const clean=(id,d)=>({id,name:String(d.name||'未命名'),dept:D.some(x=>x.k===d.dept)?d.dept:'sales',period:String(d.period||''),salary:num(d.salary,0,1e9),note:String(d.note||''),sample:!!d.sample,s:Array.from({length:20},(_,i)=>num(d.s?.[i],0,100))});
+const status=t=>{$('status').textContent=t};
+const emp=()=>emps.get(sel[cur]);
+
+function nav(){
+$('depts').innerHTML=D.map(d=>`<button data-k="${d.k}" aria-pressed="${d.k===cur}">${esc(d.n)} <span class="sample">${list(d.k).length}</span></button>`).join('');
+}
+function tools(){
+const L=list(cur);
+if(!emps.has(sel[cur]))sel[cur]=L[0]?.id;
+const s=$('emp');
+if(document.activeElement!==s)s.innerHTML=L.length?L.map(e=>`<option value="${esc(e.id)}"${e.id===sel[cur]?' selected':''}>${esc(e.name)}${e.sample?'（示例）':''}</option>`).join(''):'<option>（还没有员工）</option>';
+const e=emp();
+for(const [id,k] of [['period','period'],['salary','salary']]){const el=$(id);if(document.activeElement!==el)el.value=e?(k==='salary'?(e.salary||''):e.period):''}
+$('del').disabled=!e;$('del').classList.remove('armed');$('del').textContent='删除员工';
+$('edit').setAttribute('aria-pressed',edit);$('edit').textContent=edit?'完成设定':'设定目标分';
+}
+function crit(){
+const d=dept(cur),e=emp(),w=wts(cur);
+if(!e&&!edit){$('crit').innerHTML=`<p class="empty">${esc(d.n)} 还没有员工。在上面输入姓名，点“添加员工”开始评分。<br>也可以先点“设定目标分”调整每项指标的分值。</p>`;return}
+$('crit').innerHTML=G.map((g,gi)=>`<section class="grp"><h2>${g}<small id="g${gi}"></small></h2>${d.c.slice(gi*5,gi*5+5).map((c,j)=>{const i=gi*5+j;return`<div class="row"><div><b>${i+1}. ${esc(c.n)}</b><span class="src">数据来源：${esc(c.src)}</span></div><div class="ctl">${e?`<input type="range" id="s${i}" data-i="${i}" min="0" max="100" step="5" value="${e.s[i]}" aria-label="${esc(c.n)} 达成率"><output id="o${i}"></output><div class="pb"><i id="b${i}"></i></div>`:''}<div class="pts">${edit?`<label>目标分 <input type="number" id="w${i}" data-w="${i}" min="0" max="50" step="1" value="${w[i]}"></label>`:''}<span id="p${i}"></span></div></div></div>`}).join('')}</section>`).join('');
+vals();
+}
+function vals(){
+const e=emp(),w=wts(cur),gs=e?grp(e):null;
+G.forEach((_,gi)=>{const el=$('g'+gi);if(!el)return;let t=0;for(let i=gi*5;i<gi*5+5;i++)t+=w[i];el.textContent=(gs?Math.round(gs[gi])+'% · ':'')+'目标 '+t+' 分'});
+for(let i=0;i<20;i++){
+const p=$('p'+i);if(!p)continue;
+if(!e){p.textContent='目标 '+w[i]+' 分';continue}
+const v=e.s[i],sl=$('s'+i);
+if(sl&&document.activeElement!==sl)sl.value=v;
+$('o'+i).textContent=v+'% / 100%';
+const b=$('b'+i);b.style.width=v+'%';b.className=lvl(v);
+p.textContent=`得分 ${(w[i]*v/100).toFixed(1)} / ${w[i]} 分`;
+}
+}
+function side(){
+const e=emp(),s=$('side');
+if(!e){s.innerHTML='<p class="who">选择或添加一位员工后，这里会显示总分、等级、涨薪奖金建议和处理方案。</p>';return}
+const d=dept(e.dept),p=tot(e),g=grade(p),gs=grp(e),w=wts(e.dept);
+const low=e.s.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v||w[b.i]-w[a.i]).slice(0,3);
+const red=e.s.map((v,i)=>({v,i})).filter(x=>x.v<30);
+const intern=e.dept==='intern';
+let money;
+if(!scored(e))money='<p class="alert mid">还没有评分。拖动左边的滑杆开始。</p>';
+else if(intern){const t=ITN[g[1]];money=`<div class="money"><div><span>转正 / 录用建议</span><b>${t[0]}</b></div><div><span>奖励</span><b>${t[1]}</b></div></div>`}
+else{const sal=e.salary,r=g[4],b=g[5];
+money=`<div class="money"><div><span>涨薪建议</span><b>${r[1]?rng(r[0],r[1])+'%':'不涨薪'}</b>${sal&&r[1]?`<small>每月加 ${rng(fmt(sal*r[0]/100),fmt(sal*r[1]/100))}，新月薪 ${rng(fmt(sal*(1+r[0]/100)),fmt(sal*(1+r[1]/100)))}</small>`:''}</div><div><span>奖金建议</span><b>${b[1]?rng(b[0],b[1])+' 个月工资':'不发奖金'}</b>${sal&&b[1]?`<small>约 ${rng(fmt(sal*b[0]),fmt(sal*b[1]))}</small>`:''}</div>${sal?'':'<small class="legal">在上面填入月薪，就能算出具体金额。</small>'}</div>`}
+let act='';
+if(scored(e)){
+if(g[6])act=`<p class="alert ok">${g[6]}</p>`;
+else{
+const diag=[];
+if(gs[3]>=70&&gs[0]<60)diag.push('态度好但业绩不足：优先培训、带教或调到更合适的岗位，通常比直接辞退划算。');
+if(gs[3]<50)diag.push('态度是主要问题：培训作用有限，严格执行改进计划，不改就按程序处理。');
+if(gs[2]<50)diag.push('质量/合规风险高：立即纠正。安全或合规违规可能需要直接走纪律程序。');
+if(gs[1]<50&&gs[0]>=60)diag.push('结果还行但效率低：检查工作方法和工具，教流程比施压有效。');
+act=`${diag.map(t=>`<p class="alert ${g[3]}">${t}</p>`).join('')}<ol style="margin-top:10px">${PLAN[g[1]].map(t=>`<li>${t}</li>`).join('')}</ol>${g[1]==='F'?'<p class="legal">各地劳工法对解雇的要求不同，以上只是一般流程，不构成法律意见。</p>':''}`}
+}
+s.innerHTML=`<div class="who"><b>${esc(e.name)}</b>${esc(d.n)}${e.period?' · '+esc(e.period):''}${e.sample?' · 示例数据':''}</div>
+<div class="big"><span>${p.toFixed(1)}%</span><small>/ 100%</small></div>
+<div class="pb lg"><i class="${lvl(p)}" style="width:${p}%"></i></div>
+<span class="gr ${g[3]==='good'?'':g[3]}">${g[1]} · ${g[2]}</span>
+<div class="gs" style="margin-top:10px">${G.map((n,i)=>`<div><span>${n}</span><div class="pb"><i class="${lvl(gs[i])}" style="width:${gs[i]}%"></i></div><em>${Math.round(gs[i])}%</em></div>`).join('')}</div>
+<h3>${intern?'转正建议':'涨薪与奖金'}</h3>${money}
+${scored(e)?`<h3>最需要改进的 3 项</h3><ol>${low.map(x=>`<li>${esc(d.c[x.i].n)}（${x.v}%）<span>建议：${esc(d.c[x.i].tip)}</span></li>`).join('')}</ol>`:''}
+${red.length&&scored(e)?`<p class="alert">红线项（低于 30%）：${red.map(x=>esc(d.c[x.i].n)).join('、')}</p>`:''}
+${act?`<h3>${g[6]?'下一步':'处理建议'}</h3>${act}`:''}
+<h3>评语</h3><textarea id="note" placeholder="记录这次评分的理由、谈话内容…">${esc(e.note)}</textarea>`;
+}
+function team(){
+const d=dept(cur),L=list(cur);
+$('teamh').textContent=d.n+' · 团队总览';
+$('teamb').innerHTML=L.length?L.map(e=>{const p=tot(e),g=grade(p),it=e.dept==='intern';return`<tr data-id="${esc(e.id)}" class="${e.id===sel[cur]?'on':''}"><td>${esc(e.name)}${e.sample?' <span class="sample">示例</span>':''}</td><td><div class="tb"><div class="pb"><i class="${lvl(p)}" style="width:${p}%"></i></div>${p.toFixed(0)}%</div></td><td>${scored(e)?g[1]+' '+g[2]:'未评分'}</td><td>${!scored(e)?'':it?ITN[g[1]][0]:g[4][1]?rng(g[4][0],g[4][1])+'%':'不涨薪'}</td><td>${!scored(e)?'':it?ITN[g[1]][1]:g[5][1]?rng(g[5][0],g[5][1])+' 个月':'无'}</td></tr>`}).join(''):'<tr><td colspan="5">这个部门还没有员工。</td></tr>';
+}
+function all(){nav();tools();crit();side();team()}
+function light(){vals();side();team()}
+
+const KEY='kpi-data-v1';let pt=0;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({emps:[...emps.values()],W}));status('已自动保存在这个浏览器里 · '+new Date().toLocaleTimeString())}catch(e){status('无法保存：这个浏览器不允许本地存储，请用“备份数据”下载。')}}
+function save(){clearTimeout(pt);pt=setTimeout(persist,300)}
+function saveW(){save()}
+function load(d){emps.clear();(Array.isArray(d?.emps)?d.emps:[]).forEach(o=>{if(o&&o.id)emps.set(String(o.id),clean(String(o.id),o))});for(const k in W)delete W[k];if(d?.W&&typeof d.W==='object')for(const k in d.W){const w=d.W[k];if(D.some(x=>x.k===k)&&Array.isArray(w)&&w.length===20)W[k]=w.map(x=>num(x,0,50))}}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('exp').addEventListener('click',()=>dl('kpi-backup-'+today()+'.json',JSON.stringify({emps:[...emps.values()],W},null,1),'application/json'));
+$('imp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()));persist();all();status('已导入 '+emps.size+' 位员工')}catch(e){status('导入失败：文件格式不对')}ev.target.value=''});
+$('csv').addEventListener('click',()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['部门','员工','考核期','月薪','总分%','等级','涨薪建议','奖金建议',...Array.from({length:20},(_,i)=>'指标'+(i+1)),'评语']];for(const d of D)for(const e of list(d.k)){const p=tot(e),g=grade(p),it=d.k==='intern';rows.push([d.n,e.name,e.period,e.salary||'',p.toFixed(1),scored(e)?g[1]+' '+g[2]:'未评分',!scored(e)?'':it?ITN[g[1]][0]:g[4][1]?rng(g[4][0],g[4][1])+'%':'不涨薪',!scored(e)?'':it?ITN[g[1]][1]:g[5][1]?rng(g[5][0],g[5][1])+' 个月':'无',...e.s.map((v,i)=>d.c[i].n+' '+v+'%'),e.note])}dl('kpi-'+today()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')});
+$('depts').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;cur=b.dataset.k;all();snap()});
+$('emp').addEventListener('change',ev=>{sel[cur]=ev.target.value;all();snap()});
+$('teamb').addEventListener('click',ev=>{const r=ev.target.closest('tr[data-id]');if(!r)return;sel[cur]=r.dataset.id;all();snap();$('crit').scrollIntoView({block:'start'})});
+$('crit').addEventListener('input',ev=>{
+const t=ev.target,e=emp();
+if(t.dataset.i&&e){e.s[+t.dataset.i]=num(t.value,0,100);light()}
+if(t.dataset.w){const w=[...wts(cur)];w[+t.dataset.w]=num(t.value,0,50);W[cur]=w;light()}
+});
+$('crit').addEventListener('change',ev=>{const t=ev.target,e=emp();if(t.dataset.i&&e)save(e);if(t.dataset.w)saveW()});
+$('side').addEventListener('change',ev=>{if(ev.target.id==='note'){const e=emp();if(e){e.note=ev.target.value;save(e)}}});
+$('period').addEventListener('change',ev=>{const e=emp();if(e){e.period=ev.target.value;save(e);side()}});
+$('salary').addEventListener('change',ev=>{const e=emp();if(e){e.salary=num(ev.target.value,0,1e9);save(e);side()}});
+$('edit').addEventListener('click',()=>{edit=!edit;tools();crit()});
+$('add').addEventListener('click',()=>{
+const n=$('newname').value.trim();if(!n){$('newname').focus();return}
+const id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const e=clean(id,{name:n,dept:cur,period:$('period').value||'',s:[]});
+emps.set(id,e);sel[cur]=id;$('newname').value='';all();save();
+});
+$('newname').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('add').click()});
+$('del').addEventListener('click',async ev=>{
+const b=ev.currentTarget,e=emp();if(!e)return;
+if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='再点一次确认删除 '+e.name;return}
+emps.delete(e.id);sel[cur]=undefined;all();snap();
+save();
+});
+
+function snap(){}
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(saved)load(saved);else{
+const S=(id,name,dept,salary,s)=>emps.set(id,clean(id,{name,dept,salary,period:'2026 Q4',sample:true,s}));
+S('sample1','Ahmad','sales',3500,[95,90,85,95,90,90,95,85,90,85,95,90,95,90,95,90,90,95,85,90]);
+S('sample2','Mei Ling','sales',3000,[75,70,65,80,70,75,70,65,80,70,75,80,70,75,85,80,75,70,65,70]);
+S('sample3','Kumar','sales',2800,[35,40,25,45,40,50,30,40,20,35,45,40,55,40,60,80,85,75,60,70]);
+S('sample4','Jason','drv',2500,[50,40,45,50,35,40,50,40,45,40,20,40,35,45,30,30,40,35,45,40]);
+status('这些是示例员工，可以删掉后加入你自己的员工。')}
+all();
+}
+</script>
+</body>
+</html>
