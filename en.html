@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff KPI scorecard</title>
+<meta name="claude:search" content="A staff KPI scorecard for eight departments, each with twenty criteria grouped into results, efficiency, quality and attitude. Managers drag sliders to score each person, see progress bars as a percent of target, and a side panel computes the total score, grade, suggested raise and bonus, and an improvement or dismissal plan for weak performers. Also called a performance review tool or appraisal sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e4eaea);--mut:light-dark(#5b636b,#93a1a3);--rule:light-dark(#dfe3e6,#22313a);--soft:light-dark(#f3f6f6,#13202a);--teal:light-dark(#0b5d63,#4fb3b9);--amb:light-dark(#a8660f,#e0a54a);--red:light-dark(#b4232a,#ef6b6b);--on:light-dark(#fff,#0d1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--teal);color:var(--on);padding:28px 0 22px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:10px 0 0;max-width:68ch;opacity:.92}
+.depts{display:flex;gap:6px;padding:12px 20px;border-bottom:1px solid var(--rule);max-width:1240px;margin:0 auto}
+.depts button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--bg);border-radius:999px;font-weight:500}
+.depts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="top"><div class="wrap">
+<h1>Staff KPI scorecard</h1>
+<p>8 departments, 20 criteria each. Drag a slider to score each item (100% = target fully met). The panel on the right works out the total, grade, suggested raise and bonus, and an improvement or exit plan for weak performers. <a href="index.html" style="color:inherit">中文版</a></p>
+</div></header>
+<nav class="depts scroll" id="depts" aria-label="Departments"></nav>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:16px 20px}
+.tools label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.tools input,.tools select{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:var(--on);font-weight:600}
+.btn.ghost{background:transparent;color:var(--teal)}
+.btn.warn{border-color:var(--red);color:var(--red);background:transparent}
+.btn.warn.armed{background:var(--red);color:var(--on)}
+#status{font-size:13px;color:var(--mut);padding:0 20px;max-width:1240px;margin:0 auto}
+</style>
+<section class="tools wrap" id="tools">
+<label>Employee<select id="emp"></select></label>
+<label>New employee name<input id="newname" placeholder="e.g. Ahmad" autocomplete="off"></label>
+<button class="btn" id="add">Add employee</button>
+<label>Review period<input id="period" placeholder="2026 Q4" style="width:120px"></label>
+<label>Monthly salary<input id="salary" type="number" inputmode="decimal" min="0" placeholder="e.g. 3000" style="width:130px"></label>
+<button class="btn ghost" id="edit" aria-pressed="false">Set target points</button>
+<button class="btn warn" id="del">Delete employee</button>
+<button class="btn ghost" id="exp">Back up data</button>
+<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;color:var(--teal)">Restore backup<input type="file" id="imp" accept=".json,application/json" hidden></label>
+<button class="btn ghost" id="csv">Export to Excel</button>
+</section>
+<p id="status"></p>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding-top:8px;padding-bottom:40px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:22px}
+.grp h2{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.grp h2 small{font:600 15px Inter,sans-serif;color:var(--mut)}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 18px;padding:12px 0;border-bottom:1px solid var(--rule)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+.row b{font-weight:600}
+.src{display:block;font-size:13px;color:var(--mut)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.ctl input[type=range]{width:100%;height:44px;accent-color:var(--teal);margin:0}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:4.2em;text-align:end}
+.pb{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;grid-column:1/-1}
+.pb i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px;transition:width .2s}
+.pb i.mid{background:var(--amb)}.pb i.bad{background:var(--red)}
+.pts{grid-column:1/-1;font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pts input{width:70px;min-height:36px;font-size:16px;padding:0 8px;border:1px solid var(--teal);border-radius:6px;background:var(--bg)}
+.empty{padding:40px 0;color:var(--mut);font-size:17px}
+</style>
+<main class="wrap grid">
+<div id="crit"></div>
+
+<style>
+aside{position:sticky;top:12px;border:1px solid var(--rule);border-radius:14px;padding:20px;background:var(--bg)}
+@media(max-width:900px){aside{position:static}}
+.who{font-size:14px;color:var(--mut)}
+.who b{display:block;font:700 26px "Libre Caslon Text",Georgia,serif;color:var(--ink)}
+.big{display:flex;align-items:baseline;gap:6px;margin:14px 0 6px}
+.big span{font:700 52px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mut)}
+.pb.lg{height:16px}
+.gr{display:inline-block;margin:12px 0 4px;padding:4px 12px;border-radius:6px;font-weight:700;background:var(--teal);color:var(--on)}
+.gr.mid{background:var(--amb)}.gr.bad{background:var(--red)}
+aside h3{font-size:18px;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
+.gs{display:grid;gap:6px;font-size:14px}
+.gs div{display:grid;grid-template-columns:9em minmax(0,1fr) 3.2em;gap:8px;align-items:center}
+.gs em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.money{display:grid;gap:10px}
+.money div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.money span{font-size:13px;color:var(--mut);display:block}
+.money b{font-size:20px}
+.money small{display:block;font-size:13px;color:var(--mut)}
+aside ol,aside ul{margin:0;padding-left:1.2em;font-size:15px}
+aside li{margin-bottom:6px}
+aside li span{display:block;font-size:13px;color:var(--mut)}
+.alert{border-left:4px solid var(--red);padding:8px 12px;background:var(--soft);border-radius:0 8px 8px 0;font-size:14px;margin-top:8px}
+.alert.ok{border-color:var(--teal)}.alert.mid{border-color:var(--amb)}
+aside textarea{width:100%;min-height:80px;font-size:16px;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg)}
+.legal{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+<aside id="side" aria-live="polite"></aside>
+</main>
+
+<style>
+.team{padding-bottom:40px}
+.team h2{font-size:28px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px}
+td{padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.on{background:var(--soft);box-shadow:inset 4px 0 0 var(--teal)}
+.tb{display:flex;gap:8px;align-items:center}
+.tb .pb{flex:1;min-width:60px}
+.sample{font-size:12px;color:var(--mut)}
+</style>
+<section class="team wrap">
+<h2 id="teamh">Team overview</h2>
+<table class="stack"><thead><tr><th>Employee</th><th>Total</th><th>Grade</th><th>Raise</th><th>Bonus</th></tr></thead><tbody id="teamb"></tbody></table>
+</section>
+
+<style>
+.how{background:var(--soft);padding:36px 0 48px}
+.how h2{font-size:28px;margin-bottom:16px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.steps div{border-top:3px solid var(--teal);padding-top:10px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}
+.steps p{margin:0;font-size:15px;color:var(--mut)}
+</style>
+<section class="how"><div class="wrap">
+<h2>How to get started</h2>
+<div class="steps">
+<div><b>Start with data you already have</b><p>Each criterion lists its data source. Begin with numbers your systems already hold: invoices and CRM for sales, proof of delivery and GPS for drivers, WMS and stock-count variance for the warehouse, the ticket system for IT.</p></div>
+<div><b>Set target points (weights)</b><p>Click “Set target points” to change how much each item is worth. Give Results 40–50 points and keep Attitude & growth at 20 or less, so subjective items do not inflate the total.</p></div>
+<div><b>Score monthly, reward quarterly</b><p>Score once a month and talk it through one-to-one. Use the quarterly or year-end average to decide raises and bonuses, not a single month.</p></div>
+<div><b>Improve first, then act</b><p>Below 60% the page sets out an improvement plan (PIP). Record every meeting in writing, and follow the labour-law process only if targets are still missed at the end.</p></div>
+</div>
+</div></section>
+
+<script>
+{
+const ATT='Attendance & punctuality|Clock-in and leave records|Find out why they are late or absent; set a deadline to improve';
+const TEAM='Teamwork|Peer and supervisor feedback|Give tasks that need cooperation; give feedback promptly';
+const G=['Results','Efficiency','Quality & compliance','Attitude & growth'];
+const D=[
+{k:'clerk',n:'Clerk / Accounts',c:['Bookkeeping accuracy|Errors found in reconciliations and audits|Use a review checklist; have key accounts double-checked','Month-end close on time|Close date vs deadline|Work backward from the deadline; collect documents early','Documents processed|Invoices and documents processed per month|Batch similar work; use entry templates','Days sales outstanding|Receivables aging report (DSO)|Chase overdue customers weekly with set follow-up dates','Accurate, timely payments|Supplier payment records|Match PO, delivery note and invoice before paying','Posting speed|Average days from receipt to posting|Post documents on the day they arrive','Reports submitted on time|Report submission dates|Use fixed templates and reminders','Accounting system skills|Supervisor observation, hands-on test|Arrange accounting software training','Bank reconciliation on time|Reconciliation completion dates|Reconcile weekly instead of at month end','Complete filing|Random filing checks|Use one naming and folder system','Correcting entries|Correction entries in the system|Keep a list of common mistakes and remove them one by one','Tax filings correct|Filing records, penalties|Track deadlines; have an adviser review before filing','Expense claim review|Returned or missed claims|Check every item against the expense policy','Confidentiality|Breach records|Review confidentiality rules; tighten access rights','Audit support|Number of audit findings|Prepare audit documents in advance',ATT,'Proactive reporting|Supervisor rating|Give a fixed weekly update on progress and issues','Cross-department support|Feedback from other departments|Agree contact persons and reply times','Learning & growth|Training, certificates|Set a six-month learning plan','Improvement ideas|Ideas raised and implemented|Suggest one process improvement each month']},
+{k:'sales',n:'Salesman',c:['Sales target achieved|Invoices / CRM: actual vs target|Break the target into weekly goals and review gaps every week','Gross margin|Sales margin report|Rely less on discounts; push higher-margin products','New customers|New accounts in CRM|Block fixed weekly time for prospecting','Collection rate|Receivables report|Agree payment terms when signing; chase overdue at once','Average order value|Sales ÷ number of orders|Practise bundling and add-on selling','Customer visits|Visit logs, GPS check-ins|Plan routes; set a daily visit count','Quote conversion|Deals ÷ quotes|Follow up within 48 hours of every quote','Sales cycle|Days from first contact to close|Find where deals stall; reach decision makers earlier','CRM records complete|CRM spot checks|Update CRM before leaving each day','Forecast accuracy|Forecast vs actual|Forecast using stage probabilities','Customer retention|Share of repeat customers|Visit existing customers regularly','Customer complaints|Complaint log|Do not overpromise; confirm before delivery','Product knowledge|Quizzes, spot questions|Monthly product training with a test','Order accuracy|Order errors|Check a list with the customer before placing orders','Pricing policy|Unauthorised discounts|Discounts beyond limits need approval',ATT,TEAM,'Drive & resilience|Supervisor rating|Set small goals and praise wins quickly','Market intelligence|Competitor and market reports submitted|Submit one market insight every week','Learning & growth|Training attendance|Pair with a senior salesperson on visits']},
+{k:'tele',n:'Telemarketing',c:['Sales / appointments|Closed deals in the system|Find the highest-converting script and share it with the team','Conversion rate|Deals ÷ connected calls|Sharpen the first 30 seconds','Revenue from calls|Order system|Train upselling lines','Qualified leads|Leads accepted by sales|Agree a clear definition of a qualified lead','Callback conversions|Callback records|Keep a callback schedule','Daily call volume|Phone system|Use auto-dial; cut idle time','Talk time|Phone system|Prepare question lists to keep useful conversations going','Connect rate|Connected ÷ dialled|Call at better times of day','Call notes on time|CRM|Log notes right after each call','Lead list usage|List coverage|Call by priority tiers','Script compliance|Recorded call scoring|Review recordings together weekly','Customer complaints|Complaint log|Train tone and service manner','Data accuracy|Order and customer data errors|Read back customer details to confirm','Compliance (do-not-call, privacy)|Violations|Follow the do-not-call list and data-privacy rules','Cancellation rate|Cancellations ÷ deals|Do not exaggerate promises',ATT,'Emotional control|Supervisor observation|Take a short break after rejections, then dial again',TEAM,'Learning & growth|Training attendance|Practise with role-play','Initiative|Supervisor rating|Set a small daily challenge']},
+{k:'it',n:'IT',c:['System uptime|Monitoring uptime|Set alerts; do regular maintenance','Tickets resolved|Ticket system|Write common fixes into a knowledge base','Projects on time|Project plan vs actual|Split into milestones; report weekly','Automation / improvements|Projects completed|Automate repetitive work first','IT cost control|IT spend vs budget|Compare prices; cancel unused subscriptions','First response time|Ticket system|Set response time targets','Average resolution time|Ticket system|Triage by priority; escalate hard issues early','First-time fix rate|Share of tickets not reopened|Confirm the root cause after fixing','Backups done|Backup logs|Automate backups; test a restore monthly','Documentation|Docs written and updated|Document every change','Security incidents|Incident log|Patch on time; manage access and passwords','Rework / reopened|Reopened tickets|Test before going live','User satisfaction|Ticket ratings, surveys|Keep users updated on progress','Change success rate|Failed changes|Prepare a rollback plan before each change','Asset register accuracy|Stock-take results|Count assets every quarter',ATT,'Communication|User feedback|Explain issues in plain language',TEAM,'Learning new tech|Certificates, training|Learn one new skill each quarter','Prevents problems|Supervisor rating|Run regular health checks']},
+{k:'mkt',n:'Marketing',c:['Leads generated|Forms and ad dashboards|Test different channels and creatives','Cost per lead|Ad spend ÷ leads|Switch off weak ad sets','Revenue from marketing|CRM source tracking|Align lead quality with sales','Return on ad spend|Ad dashboard + sales data|Move budget to the best channels','Social follower growth|Platform analytics|Post on a fixed schedule','Content published|Content calendar|Plan a month ahead','Campaigns launched on time|Project plan|Work backward from the launch date','Budget control|Spend vs budget|Check spend weekly','Reports on time|Report submission records|Use a fixed report template','Landing page conversion|Web analytics|Run A/B tests','Engagement rate|Platform data|Study which content gets the most engagement','Brand consistency|Material spot checks|Follow the brand guide','Lead quality|Sales acceptance rate|Tighten the target audience','Copy / design errors|Error count|Proofread before publishing','Market research quality|Report review|Include competitor and customer data',ATT,'Creativity & initiative|New ideas raised|Pitch one new campaign idea each month','Works with sales|Sales feedback|Hold a short weekly meeting with sales','Learning & growth|Training, certificates|Learn new ad platform features','Execution|Supervisor rating|Keep a checklist and follow up daily']},
+{k:'intern',n:'Internship',c:['Task completion|Task list|List three priority tasks every day','Work quality|Mentor rating|Self-check before submitting','Project results|Final report or presentation|Confirm direction with the mentor weekly','Skills learned|Skills checklist quiz|Set clear learning goals','Real contribution|Mentor rating|Volunteer for small tasks','Deadlines met|Deadline records|Raise problems early','Speed of learning|Mentor rating|Take notes; write down processes','Works independently|Times help was needed|Search first, then ask','Time management|Observation|Use a to-do list','Tool skills|Hands-on test|Practise the software the company uses','Detail & accuracy|Error count|Build a checklist','Documents / reports|Mentor rating|Follow good examples','Follows rules|Violation records|Read the staff handbook','Confidentiality|Breach records|Review confidentiality rules','Takes feedback|Repeated mistakes|Record each piece of feedback and fix it',ATT,'Attitude to learning|Mentor rating|Ask questions and write a weekly summary','Communication|Mentor rating|Give a short daily update','Fits in with the team|Peer feedback|Join team activities','Initiative|Mentor rating|Offer to help without being asked']},
+{k:'wh',n:'Warehouse',c:['Picking accuracy|WMS, error records|Scan to double-check','Picks / packs per hour|WMS|Optimise picking routes','Orders shipped on time|Dispatch records|Plan shifts around cut-off times','Inventory accuracy|Stock-count variance|Do cycle counts','Put-away on time|Time from receiving to put-away|Put away goods the day they arrive','Loading efficiency|Loading time|Stage goods in the dispatch area early','Equipment operation|Operating records, licences|Licensed training for forklifts and other equipment','Space usage|Location utilisation|Reorganise locations regularly','Returns handling time|Returns records|Set up a dedicated returns area','System entries|Missed scans or entries|Scan right after each task','Damage rate|Damage records|Pack and stack correctly','Safety incidents|Incident log|Safety training; PPE is mandatory','Housekeeping (5S)|Inspection score|Tidy for 5 minutes before each shift ends','Packing quality|Customer complaints|Post photos of packing standards','Follows procedures|Violations|Post procedures on the floor',ATT,'Peak-time support|Overtime and shift-swap records|Publish peak rosters early',TEAM,'Care of equipment|Equipment damage|Check equipment daily','Multi-skilling|Number of roles they can cover|Rotate through roles']},
+{k:'drv',n:'Driver / Dispatch',c:['Deliveries completed|Trip sheets, proof of delivery|Optimise routes','On-time delivery rate|GPS, signed delivery times|Leave earlier; avoid peak traffic','Delivery accuracy|Complaints, returns|Check documents and goods before leaving','Signed POD returned|POD return rate|Hand in documents the same day','Cash collection accuracy|Collection reconciliation|Hand in and reconcile cash the same day','Route efficiency|GPS km per drop|Plan multi-stop routes with navigation','Vehicle load factor|Loading records|Combine deliveries','Fuel use|Fuel card records|Avoid idling; drive smoothly','Dispatch response (dispatcher)|Dispatch records|Plan next-day routes the night before','Pre-trip checks|Check sheets|Fill in the pre-trip checklist daily','Traffic offences / fines|Fine records|Safe-driving training','Accidents|Accident records|Defensive-driving training','Goods damaged|Damage records|Secure the load before leaving','Customer satisfaction|Customer feedback|Be polite; call before arriving','Vehicle maintenance|Service records|Service by mileage',ATT,'Follows dispatch|Dispatch records|Communicate last-minute changes clearly','Reports delays|Delay records|Tell dispatch and the customer as soon as there is a delay',TEAM,'Appearance & image|Spot checks|Wear the uniform']}
+].map(d=>({...d,c:d.c.map(s=>{const[n,src,tip]=s.split('|');return{n,src,tip}})}));
+const GR=[
+[90,'A','Outstanding','good',[8,12],[2,3],'Key talent: consider promotion, more responsibility or a bigger target, and recognise them publicly.'],
+[80,'B','Very good','good',[5,8],[1,2],'Recognise the work and discuss the next development step. Can coach new hires.'],
+[70,'C','Meets target','mid',[3,5],[0.5,1],'Steady performance. Set small goals for next quarter on the three lowest items.'],
+[60,'D','Needs improvement','mid',[0,2],[0,0.5],null],
+[50,'E','Below standard','bad',[0,0],[0,0],null],
+[0,'F','Unsatisfactory','bad',[0,0],[0,0],null]];
+const PLAN={
+D:['No raise, or a token adjustment only; bonus halved or none.','One-to-one talk: explain which items fall short and what the targets are.','Arrange training or a buddy for the three lowest items below.','Review monthly; must be back above 70% within 3 months.'],
+E:['Freeze raise and bonus.','Written warning plus a 60-day performance improvement plan (PIP), with the three lowest items as specific targets.','Review every 2 weeks and record each meeting (date, content, employee signature).','Still below 60% at the end: consider a transfer, or move to formal action.'],
+F:['Freeze raise and bonus.','Formal written warning plus a final 30-day improvement period with clear, measurable targets.','Review weekly, keep written records, and give the employee a chance to explain and improve.','Still below 50% at the end: end employment following local labour law (written notice, notice period or pay in lieu, an inquiry or hearing where required). Check with HR or an employment lawyer first.','For theft, fraud or serious safety breaches, use the disciplinary process; there is no need to wait for the review cycle.']};
+const ITN={A:['Strongly recommend a permanent offer','Allowance bonus: 1 month'],B:['Recommend a permanent offer','Allowance bonus: 0.5 month'],C:['Can offer, or extend observation by 1 month','No bonus'],D:['Extend the internship and review again','No bonus'],E:['Do not hire','No bonus'],F:['Do not hire; end the internship early','No bonus']};
+
+let cur='sales',edit=false,boot=false;
+const sel={},emps=new Map(),W={},dirty=new Set(),tm={},busy={};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dept=k=>D.find(d=>d.k===k)||D[1];
+const wts=k=>{const w=W[k];return Array.isArray(w)&&w.length===20?w:Array(20).fill(5)};
+const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo};
+const list=k=>[...emps.values()].filter(e=>e.dept===k).sort((a,b)=>a.name.localeCompare(b.name));
+const tot=e=>{const w=wts(e.dept);let a=0,b=0;w.forEach((x,i)=>{a+=x*e.s[i];b+=x});return b?a/b:0};
+const grp=e=>{const w=wts(e.dept);return G.map((_,g)=>{let a=0,b=0;for(let i=g*5;i<g*5+5;i++){a+=w[i]*e.s[i];b+=w[i]}return b?a/b:0})};
+const grade=p=>GR.find(g=>p>=g[0]);
+const lvl=p=>p>=70?'':p>=50?'mid':'bad';
+const fmt=n=>Math.round(n).toLocaleString();
+const rng=(a,b)=>a===b?a+'':a+'–'+b;
+const scored=e=>e.s.some(x=>x>0);
+const clean=(id,d)=>({id,name:String(d.name||'Unnamed'),dept:D.some(x=>x.k===d.dept)?d.dept:'sales',period:String(d.period||''),salary:num(d.salary,0,1e9),note:String(d.note||''),sample:!!d.sample,s:Array.from({length:20},(_,i)=>num(d.s?.[i],0,100))});
+const status=t=>{$('status').textContent=t};
+const emp=()=>emps.get(sel[cur]);
+
+function nav(){
+$('depts').innerHTML=D.map(d=>`<button data-k="${d.k}" aria-pressed="${d.k===cur}">${esc(d.n)} <span class="sample">${list(d.k).length}</span></button>`).join('');
+}
+function tools(){
+const L=list(cur);
+if(!emps.has(sel[cur]))sel[cur]=L[0]?.id;
+const s=$('emp');
+if(document.activeElement!==s)s.innerHTML=L.length?L.map(e=>`<option value="${esc(e.id)}"${e.id===sel[cur]?' selected':''}>${esc(e.name)}${e.sample?' (sample)':''}</option>`).join(''):'<option>(no employees yet)</option>';
+const e=emp();
+for(const [id,k] of [['period','period'],['salary','salary']]){const el=$(id);if(document.activeElement!==el)el.value=e?(k==='salary'?(e.salary||''):e.period):''}
+$('del').disabled=!e;$('del').classList.remove('armed');$('del').textContent='Delete employee';
+$('edit').setAttribute('aria-pressed',edit);$('edit').textContent=edit?'Done':'Set target points';
+}
+function crit(){
+const d=dept(cur),e=emp(),w=wts(cur);
+if(!e&&!edit){$('crit').innerHTML=`<p class="empty">${esc(d.n)}  has no employees yet. Type a name above and click “Add employee” to start scoring.<br>You can also click “Set target points” first to change what each item is worth.</p>`;return}
+$('crit').innerHTML=G.map((g,gi)=>`<section class="grp"><h2>${g}<small id="g${gi}"></small></h2>${d.c.slice(gi*5,gi*5+5).map((c,j)=>{const i=gi*5+j;return`<div class="row"><div><b>${i+1}. ${esc(c.n)}</b><span class="src">Data source: ${esc(c.src)}</span></div><div class="ctl">${e?`<input type="range" id="s${i}" data-i="${i}" min="0" max="100" step="5" value="${e.s[i]}" aria-label="${esc(c.n)} achievement"><output id="o${i}"></output><div class="pb"><i id="b${i}"></i></div>`:''}<div class="pts">${edit?`<label>Target points <input type="number" id="w${i}" data-w="${i}" min="0" max="50" step="1" value="${w[i]}"></label>`:''}<span id="p${i}"></span></div></div></div>`}).join('')}</section>`).join('');
+vals();
+}
+function vals(){
+const e=emp(),w=wts(cur),gs=e?grp(e):null;
+G.forEach((_,gi)=>{const el=$('g'+gi);if(!el)return;let t=0;for(let i=gi*5;i<gi*5+5;i++)t+=w[i];el.textContent=(gs?Math.round(gs[gi])+'% · ':'')+'Target '+t+' pts'});
+for(let i=0;i<20;i++){
+const p=$('p'+i);if(!p)continue;
+if(!e){p.textContent='Target '+w[i]+' pts';continue}
+const v=e.s[i],sl=$('s'+i);
+if(sl&&document.activeElement!==sl)sl.value=v;
+$('o'+i).textContent=v+'% / 100%';
+const b=$('b'+i);b.style.width=v+'%';b.className=lvl(v);
+p.textContent=`Score ${(w[i]*v/100).toFixed(1)} / ${w[i]} pts`;
+}
+}
+function side(){
+const e=emp(),s=$('side');
+if(!e){s.innerHTML='<p class="who">Pick or add an employee to see their total, grade, raise and bonus advice, and action plan here.</p>';return}
+const d=dept(e.dept),p=tot(e),g=grade(p),gs=grp(e),w=wts(e.dept);
+const low=e.s.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v||w[b.i]-w[a.i]).slice(0,3);
+const red=e.s.map((v,i)=>({v,i})).filter(x=>x.v<30);
+const intern=e.dept==='intern';
+let money;
+if(!scored(e))money='<p class="alert mid">Not scored yet. Drag the sliders on the left to start.</p>';
+else if(intern){const t=ITN[g[1]];money=`<div class="money"><div><span>Hiring recommendation</span><b>${t[0]}</b></div><div><span>Reward</span><b>${t[1]}</b></div></div>`}
+else{const sal=e.salary,r=g[4],b=g[5];
+money=`<div class="money"><div><span>Suggested raise</span><b>${r[1]?rng(r[0],r[1])+'%':'No raise'}</b>${sal&&r[1]?`<small>+${rng(fmt(sal*r[0]/100),fmt(sal*r[1]/100))} a month; new salary ${rng(fmt(sal*(1+r[0]/100)),fmt(sal*(1+r[1]/100)))}</small>`:''}</div><div><span>Suggested bonus</span><b>${b[1]?rng(b[0],b[1])+' months of salary':'No bonus'}</b>${sal&&b[1]?`<small>About ${rng(fmt(sal*b[0]),fmt(sal*b[1]))}</small>`:''}</div>${sal?'':'<small class="legal">Enter the monthly salary above to see amounts.</small>'}</div>`}
+let act='';
+if(scored(e)){
+if(g[6])act=`<p class="alert ok">${g[6]}</p>`;
+else{
+const diag=[];
+if(gs[3]>=70&&gs[0]<60)diag.push('Good attitude, weak results: try training, a mentor or a better-fitting role first. This is usually cheaper than letting them go.');
+if(gs[3]<50)diag.push('Attitude is the main problem: training helps little. Enforce the improvement plan strictly, and follow the formal process if nothing changes.');
+if(gs[2]<50)diag.push('High quality or compliance risk: correct it now. Safety or compliance breaches may need the disciplinary process directly.');
+if(gs[1]<50&&gs[0]>=60)diag.push('Results are fine but efficiency is low: check methods and tools. Teaching the process works better than pressure.');
+act=`${diag.map(t=>`<p class="alert ${g[3]}">${t}</p>`).join('')}<ol style="margin-top:10px">${PLAN[g[1]].map(t=>`<li>${t}</li>`).join('')}</ol>${g[1]==='F'?'<p class="legal">Dismissal rules differ by country. This is a general process, not legal advice.</p>':''}`}
+}
+s.innerHTML=`<div class="who"><b>${esc(e.name)}</b>${esc(d.n)}${e.period?' · '+esc(e.period):''}${e.sample?' · sample data':''}</div>
+<div class="big"><span>${p.toFixed(1)}%</span><small>/ 100%</small></div>
+<div class="pb lg"><i class="${lvl(p)}" style="width:${p}%"></i></div>
+<span class="gr ${g[3]==='good'?'':g[3]}">${g[1]} · ${g[2]}</span>
+<div class="gs" style="margin-top:10px">${G.map((n,i)=>`<div><span>${n}</span><div class="pb"><i class="${lvl(gs[i])}" style="width:${gs[i]}%"></i></div><em>${Math.round(gs[i])}%</em></div>`).join('')}</div>
+<h3>${intern?'Hiring recommendation':'Raise & bonus'}</h3>${money}
+${scored(e)?`<h3>3 items to improve first</h3><ol>${low.map(x=>`<li>${esc(d.c[x.i].n)} (${x.v}%)<span>Tip: ${esc(d.c[x.i].tip)}</span></li>`).join('')}</ol>`:''}
+${red.length&&scored(e)?`<p class="alert">Red flags (below 30%): ${red.map(x=>esc(d.c[x.i].n)).join(', ')}</p>`:''}
+${act?`<h3>${g[6]?'Next step':'Recommended action'}</h3>${act}`:''}
+<h3>Notes</h3><textarea id="note" placeholder="Reasons for this score, what was discussed…">${esc(e.note)}</textarea>`;
+}
+function team(){
+const d=dept(cur),L=list(cur);
+$('teamh').textContent=d.n+' · Team overview';
+$('teamb').innerHTML=L.length?L.map(e=>{const p=tot(e),g=grade(p),it=e.dept==='intern';return`<tr data-id="${esc(e.id)}" class="${e.id===sel[cur]?'on':''}"><td>${esc(e.name)}${e.sample?' <span class="sample">sample</span>':''}</td><td><div class="tb"><div class="pb"><i class="${lvl(p)}" style="width:${p}%"></i></div>${p.toFixed(0)}%</div></td><td>${scored(e)?g[1]+' '+g[2]:'Not scored'}</td><td>${!scored(e)?'':it?ITN[g[1]][0]:g[4][1]?rng(g[4][0],g[4][1])+'%':'No raise'}</td><td>${!scored(e)?'':it?ITN[g[1]][1]:g[5][1]?rng(g[5][0],g[5][1])+' months':'None'}</td></tr>`}).join(''):'<tr><td colspan="5">No employees in this department yet.</td></tr>';
+}
+function all(){nav();tools();crit();side();team()}
+function light(){vals();side();team()}
+
+const KEY='kpi-data-v1';let pt=0;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({emps:[...emps.values()],W}));status('Saved in this browser · '+new Date().toLocaleTimeString())}catch(e){status('Cannot save: this browser blocks local storage. Use “Back up data” to download.')}}
+function save(){clearTimeout(pt);pt=setTimeout(persist,300)}
+function saveW(){save()}
+function load(d){emps.clear();(Array.isArray(d?.emps)?d.emps:[]).forEach(o=>{if(o&&o.id)emps.set(String(o.id),clean(String(o.id),o))});for(const k in W)delete W[k];if(d?.W&&typeof d.W==='object')for(const k in d.W){const w=d.W[k];if(D.some(x=>x.k===k)&&Array.isArray(w)&&w.length===20)W[k]=w.map(x=>num(x,0,50))}}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('exp').addEventListener('click',()=>dl('kpi-backup-'+today()+'.json',JSON.stringify({emps:[...emps.values()],W},null,1),'application/json'));
+$('imp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()));persist();all();status('Restored '+emps.size+' employees')}catch(e){status('Restore failed: wrong file format')}ev.target.value=''});
+$('csv').addEventListener('click',()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['Department','Employee','Review period','Monthly salary','Total %','Grade','Raise','Bonus',...Array.from({length:20},(_,i)=>'Item '+(i+1)),'Notes']];for(const d of D)for(const e of list(d.k)){const p=tot(e),g=grade(p),it=d.k==='intern';rows.push([d.n,e.name,e.period,e.salary||'',p.toFixed(1),scored(e)?g[1]+' '+g[2]:'Not scored',!scored(e)?'':it?ITN[g[1]][0]:g[4][1]?rng(g[4][0],g[4][1])+'%':'No raise',!scored(e)?'':it?ITN[g[1]][1]:g[5][1]?rng(g[5][0],g[5][1])+' months':'None',...e.s.map((v,i)=>d.c[i].n+' '+v+'%'),e.note])}dl('kpi-'+today()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')});
+$('depts').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;cur=b.dataset.k;all();snap()});
+$('emp').addEventListener('change',ev=>{sel[cur]=ev.target.value;all();snap()});
+$('teamb').addEventListener('click',ev=>{const r=ev.target.closest('tr[data-id]');if(!r)return;sel[cur]=r.dataset.id;all();snap();$('crit').scrollIntoView({block:'start'})});
+$('crit').addEventListener('input',ev=>{
+const t=ev.target,e=emp();
+if(t.dataset.i&&e){e.s[+t.dataset.i]=num(t.value,0,100);light()}
+if(t.dataset.w){const w=[...wts(cur)];w[+t.dataset.w]=num(t.value,0,50);W[cur]=w;light()}
+});
+$('crit').addEventListener('change',ev=>{const t=ev.target,e=emp();if(t.dataset.i&&e)save(e);if(t.dataset.w)saveW()});
+$('side').addEventListener('change',ev=>{if(ev.target.id==='note'){const e=emp();if(e){e.note=ev.target.value;save(e)}}});
+$('period').addEventListener('change',ev=>{const e=emp();if(e){e.period=ev.target.value;save(e);side()}});
+$('salary').addEventListener('change',ev=>{const e=emp();if(e){e.salary=num(ev.target.value,0,1e9);save(e);side()}});
+$('edit').addEventListener('click',()=>{edit=!edit;tools();crit()});
+$('add').addEventListener('click',()=>{
+const n=$('newname').value.trim();if(!n){$('newname').focus();return}
+const id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const e=clean(id,{name:n,dept:cur,period:$('period').value||'',s:[]});
+emps.set(id,e);sel[cur]=id;$('newname').value='';all();save();
+});
+$('newname').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('add').click()});
+$('del').addEventListener('click',async ev=>{
+const b=ev.currentTarget,e=emp();if(!e)return;
+if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Click again to delete '+e.name;return}
+emps.delete(e.id);sel[cur]=undefined;all();snap();
+save();
+});
+
+function snap(){}
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(saved)load(saved);else{
+const S=(id,name,dept,salary,s)=>emps.set(id,clean(id,{name,dept,salary,period:'2026 Q4',sample:true,s}));
+S('sample1','Ahmad','sales',3500,[95,90,85,95,90,90,95,85,90,85,95,90,95,90,95,90,90,95,85,90]);
+S('sample2','Mei Ling','sales',3000,[75,70,65,80,70,75,70,65,80,70,75,80,70,75,85,80,75,70,65,70]);
+S('sample3','Kumar','sales',2800,[35,40,25,45,40,50,30,40,20,35,45,40,55,40,60,80,85,75,60,70]);
+S('sample4','Jason','drv',2500,[50,40,45,50,35,40,50,40,45,40,20,40,35,45,30,30,40,35,45,40]);
+status('These are sample employees. Delete them and add your own.')}
+all();
+}
+</script>
+</body>
+</html>
